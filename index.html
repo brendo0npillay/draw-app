@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>drw</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+:root {
+  --bg:#0e0e0f; --panel:#1a1a1c; --border:#2a2a2e;
+  --accent:#c8ff3e; --accent2:#ff4d6d; --text:#f0f0f0; --muted:#666;
+  --topbar:44px; --toolbar:56px; --bottombar:52px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;touch-action:none;}
+
+.hidden{display:none!important;}
+
+/* ═══ DASHBOARD ═══ */
+#dashboard{width:100%;height:100vh;overflow-y:auto;padding:40px 32px 80px;display:flex;flex-direction:column;}
+.dash-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:36px;gap:16px;flex-wrap:wrap;}
+.dash-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:40px;color:var(--accent);letter-spacing:-3px;line-height:1;}
+.dash-subtitle{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+#new-artwork-btn{display:flex;align-items:center;gap:8px;padding:13px 22px;background:var(--accent);color:#000;border:none;border-radius:12px;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;}
+#new-artwork-btn:hover{background:#d4ff5a;transform:translateY(-1px);}
+.dash-section-label{font-size:9px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:18px;}
+#artwork-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;}
+.artwork-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:all .2s;cursor:pointer;position:relative;}
+.artwork-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 16px 40px rgba(0,0,0,.5);}
+.artwork-preview{width:100%;aspect-ratio:4/3;background:repeating-conic-gradient(#1e1e20 0% 25%,#191919 0% 50%) 0 0/16px 16px;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.artwork-preview img{width:100%;height:100%;object-fit:contain;display:block;}
+.artwork-meta{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;}
+.artwork-info{flex:1;min-width:0;}
+.artwork-name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px;}
+.artwork-date{font-size:9px;color:var(--muted);}
+.artwork-edit-btn{padding:5px 10px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'Space Mono',monospace;font-size:9px;cursor:pointer;transition:all .15s;text-transform:uppercase;flex-shrink:0;margin-left:8px;}
+.artwork-edit-btn:hover{border-color:var(--accent);color:var(--accent);}
+.artwork-delete-btn{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:7px;background:rgba(0,0,0,.75);border:1px solid var(--border);color:var(--muted);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.artwork-delete-btn:hover{color:var(--accent2);border-color:var(--accent2);}
+@media(hover:hover){.artwork-delete-btn{opacity:0;}.artwork-card:hover .artwork-delete-btn{opacity:1;}}
+
+/* ═══ NEW ARTWORK MODAL ═══ */
+#new-art-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9000;align-items:center;justify-content:center;backdrop-filter:blur(10px);}
+#new-art-modal.open{display:flex;}
+#new-art-box{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:28px;width:500px;max-width:94vw;max-height:92vh;overflow-y:auto;}
+#new-art-box h2{font-family:'Syne',sans-serif;font-size:22px;color:var(--accent);margin-bottom:6px;}
+#new-art-box .sub{font-size:10px;color:var(--muted);margin-bottom:22px;}
+.new-art-section{margin-bottom:20px;}
+.new-art-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:10px;}
+.size-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.size-preset{padding:10px 6px;border-radius:9px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Space Mono',monospace;font-size:9px;cursor:pointer;transition:all .15s;text-align:center;line-height:1.5;}
+.size-preset:hover{background:var(--border);color:var(--text);}
+.size-preset.active{background:rgba(200,255,62,.15);border-color:var(--accent);color:var(--accent);}
+.size-preset .sp-name{font-size:10px;font-weight:700;display:block;margin-bottom:3px;}
+.custom-size-row{display:flex;align-items:center;gap:8px;margin-top:10px;}
+.custom-size-row input[type=number]{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 10px;color:var(--text);font-family:'Space Mono',monospace;font-size:11px;outline:none;width:0;}
+.custom-size-row input[type=number]:focus{border-color:var(--accent);}
+.custom-size-row span{color:var(--muted);font-size:11px;flex-shrink:0;}
+.new-art-divider{display:flex;align-items:center;gap:10px;margin:18px 0;}
+.new-art-divider::before,.new-art-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.new-art-divider span{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:2px;}
+#img-from-file-input{display:none;}
+#img-drop-zone{border:2px dashed var(--border);border-radius:10px;padding:28px 20px;text-align:center;cursor:pointer;transition:all .2s;color:var(--muted);}
+#img-drop-zone:hover,#img-drop-zone.drag-over{border-color:var(--accent);color:var(--accent);background:rgba(200,255,62,.05);}
+#img-drop-zone .drop-icon{font-size:32px;margin-bottom:8px;}
+#img-drop-zone p{font-size:10px;line-height:1.7;}
+#img-drop-zone .drop-hint{font-size:9px;color:var(--muted);margin-top:4px;}
+#img-preview-wrap{display:none;margin-top:12px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:repeating-conic-gradient(#1e1e20 0% 25%,#191919 0% 50%) 0 0/12px 12px;position:relative;}
+#img-preview-wrap img{width:100%;max-height:180px;object-fit:contain;display:block;}
+#img-preview-wrap .img-clear{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:6px;background:rgba(0,0,0,.8);border:1px solid var(--border);color:var(--muted);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+#img-preview-wrap .img-clear:hover{color:var(--accent2);}
+#img-size-info{font-size:10px;color:var(--accent);margin-top:8px;text-align:center;}
+.new-art-actions{display:flex;gap:10px;margin-top:6px;}
+.new-art-actions button{flex:1;padding:12px;border-radius:9px;font-family:'Space Mono',monospace;font-size:11px;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:1px;}
+#new-art-cancel{background:transparent;border:1px solid var(--border);color:var(--muted);}
+#new-art-cancel:hover{border-color:var(--text);color:var(--text);}
+#new-art-create{background:var(--accent);border:1px solid var(--accent);color:#000;font-weight:700;}
+#new-art-create:hover{background:#d4ff5a;}
+
+/* ═══ CONFIRM MODAL ═══ */
+#confirm-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:99000;align-items:center;justify-content:center;backdrop-filter:blur(8px);}
+#confirm-modal.open{display:flex;}
+#confirm-box{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:24px;width:340px;max-width:90vw;}
+#confirm-box p{font-size:12px;color:var(--text);margin-bottom:20px;line-height:1.7;}
+#confirm-box .confirm-name{color:var(--accent);}
+.confirm-actions{display:flex;gap:10px;}
+.confirm-actions button{flex:1;padding:10px;border-radius:8px;font-family:'Space Mono',monospace;font-size:10px;cursor:pointer;text-transform:uppercase;letter-spacing:1px;transition:all .15s;}
+#confirm-cancel-btn{background:transparent;border:1px solid var(--border);color:var(--muted);}
+#confirm-cancel-btn:hover{color:var(--text);border-color:var(--text);}
+#confirm-ok-btn{background:var(--accent2);border:1px solid var(--accent2);color:#fff;font-weight:700;}
+#confirm-ok-btn:hover{background:#ff6b85;}
+.empty-state{grid-column:1/-1;padding:70px 20px;text-align:center;color:var(--muted);}
+.empty-state .big{font-size:48px;margin-bottom:14px;}
+.empty-state p{font-size:11px;line-height:1.9;}
+
+/* ═══ EDITOR SHELL ═══ */
+#editor{width:100%;height:100vh;display:flex;flex-direction:column;}
+
+/* topbar */
+#editor-topbar{height:var(--topbar);background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 10px;gap:6px;flex-shrink:0;z-index:20;}
+#back-btn{display:flex;align-items:center;gap:5px;padding:5px 9px;background:transparent;border:1px solid var(--border);border-radius:7px;color:var(--muted);font-family:'Space Mono',monospace;font-size:10px;cursor:pointer;transition:all .15s;white-space:nowrap;}
+#back-btn:hover{color:var(--text);border-color:var(--text);}
+#artwork-title-input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:'Syne',sans-serif;font-size:14px;font-weight:700;text-align:center;letter-spacing:-.5px;min-width:0;}
+#artwork-title-input::placeholder{color:var(--muted);}
+#topbar-right{display:flex;gap:5px;flex-shrink:0;}
+.topbar-btn{padding:5px 10px;background:transparent;border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Space Mono',monospace;font-size:9px;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;}
+.topbar-btn:hover{border-color:var(--accent);color:var(--accent);}
+.topbar-btn.accent{background:var(--accent);color:#000;border-color:var(--accent);font-weight:700;}
+.topbar-btn.accent:hover{background:#d4ff5a;}
+
+/* editor body */
+#editor-body{flex:1;display:flex;overflow:hidden;position:relative;}
+
+/* left toolbar — desktop */
+#toolbar{width:var(--toolbar);background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:3px;overflow-y:auto;overflow-x:hidden;flex-shrink:0;}
+.tool-btn{width:42px;height:42px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;font-size:17px;flex-shrink:0;}
+.tool-btn:hover{background:var(--border);color:var(--text);}
+.tool-btn.active{background:var(--accent);color:#000;border-color:var(--accent);}
+.tool-divider{width:30px;height:1px;background:var(--border);margin:3px 0;flex-shrink:0;}
+#size-display{font-size:9px;color:var(--muted);text-align:center;line-height:1.4;}
+#color-btn{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);cursor:pointer;background:#000;transition:border-color .15s;flex-shrink:0;}
+#color-btn:hover{border-color:var(--accent);}
+#color-input,#img-upload-input{display:none;}
+
+/* canvas area */
+#canvas-container{flex:1;display:flex;align-items:center;justify-content:center;background:#111113;background-image:radial-gradient(circle at 1px 1px,#222226 1px,transparent 0);background-size:24px 24px;position:relative;overflow:hidden;}
+#canvas-wrapper{position:relative;box-shadow:0 0 0 1px var(--border),0 24px 60px rgba(0,0,0,.6);overflow:hidden;}
+
+/* right panel — desktop */
+#right-panel{width:224px;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;}
+.panel-section{padding:10px 12px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.panel-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:8px;}
+.slider-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;font-size:10px;color:var(--muted);}
+.slider-val{color:var(--text);font-size:10px;min-width:32px;text-align:right;}
+input[type=range]{width:100%;-webkit-appearance:none;height:4px;border-radius:2px;background:var(--border);outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--accent);cursor:pointer;}
+.brush-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:9px;}
+.brush-chip{padding:5px 3px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Space Mono',monospace;font-size:8px;cursor:pointer;transition:all .15s;text-align:center;line-height:1.4;}
+.brush-chip:hover{background:var(--border);color:var(--text);}
+.brush-chip.active{background:rgba(200,255,62,.15);border-color:var(--accent);color:var(--accent);}
+.brush-chip .b-icon{font-size:13px;display:block;margin-bottom:2px;}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--muted);}
+.toggle{width:30px;height:17px;border-radius:9px;background:var(--border);position:relative;cursor:pointer;transition:background .2s;border:none;flex-shrink:0;}
+.toggle.on{background:var(--accent);}
+.toggle::after{content:'';position:absolute;width:11px;height:11px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .2s;}
+.toggle.on::after{left:16px;background:#000;}
+#layers-header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 5px;flex-shrink:0;}
+#add-layer-btn{width:22px;height:22px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--accent);cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all .15s;line-height:1;}
+#add-layer-btn:hover{background:var(--accent);color:#000;}
+#layers-list{flex:1;overflow-y:auto;padding:0 7px 7px;}
+#layers-list::-webkit-scrollbar{width:3px;}
+#layers-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.layer-item{border-radius:8px;border:1px solid transparent;background:transparent;padding:5px 7px;cursor:pointer;margin-bottom:4px;transition:background .15s,border-color .15s;}
+.layer-item:hover{background:#222225;}
+.layer-item.active{background:#252528;border-color:var(--accent);}
+.layer-top-row{display:flex;align-items:center;gap:7px;}
+.layer-thumb{width:30px;height:30px;border-radius:5px;flex-shrink:0;overflow:hidden;border:1px solid var(--border);background:repeating-conic-gradient(#ccc 0% 25%,#fff 0% 50%) 0 0/8px 8px;}
+.layer-thumb canvas{width:100%;height:100%;display:block;}
+.layer-info{flex:1;min-width:0;}
+.layer-name{font-size:10px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:text;outline:none;}
+.layer-name:focus{color:var(--accent);}
+.layer-badges{display:flex;gap:3px;margin-top:2px;flex-wrap:wrap;}
+.badge{font-size:8px;padding:1px 4px;border-radius:3px;background:var(--border);color:var(--muted);cursor:pointer;transition:all .15s;border:1px solid transparent;}
+.badge.private-badge.on{background:rgba(255,77,109,.2);color:var(--accent2);border-color:var(--accent2);}
+.badge.vis-badge.off{opacity:.4;}
+.layer-delete{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:3px;border-radius:4px;opacity:0;transition:all .15s;flex-shrink:0;}
+.layer-item:hover .layer-delete{opacity:1;}
+.layer-delete:hover{color:var(--accent2);}
+.layer-opacity-row{display:flex;align-items:center;gap:5px;margin-top:4px;padding-top:4px;border-top:1px solid var(--border);}
+.layer-opacity-label{font-size:8px;color:var(--muted);white-space:nowrap;}
+.layer-opacity-slider{flex:1;-webkit-appearance:none;height:3px;border-radius:2px;background:var(--border);outline:none;cursor:pointer;}
+.layer-opacity-slider::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:var(--text);cursor:pointer;}
+.layer-opacity-val{font-size:8px;color:var(--muted);min-width:26px;text-align:right;}
+#bottom-actions{padding:9px 11px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;flex-shrink:0;}
+.action-btn{width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font-family:'Space Mono',monospace;font-size:10px;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:1px;}
+.action-btn:hover{border-color:var(--accent);color:var(--accent);}
+.action-btn.primary{background:var(--accent);color:#000;border-color:var(--accent);font-weight:700;}
+.action-btn.primary:hover{background:#d4ff5a;}
+
+/* ═══ MOBILE BOTTOM SHEET ═══ */
+#mobile-toolbar{display:none;position:fixed;bottom:0;left:0;right:0;z-index:50;flex-direction:column;background:var(--panel);border-top:1px solid var(--border);}
+#mobile-tool-row{display:flex;align-items:center;height:var(--bottombar);padding:0 6px;gap:3px;overflow-x:auto;overflow-y:hidden;}
+#mobile-tool-row::-webkit-scrollbar{display:none;}
+.m-tool-btn{width:40px;height:40px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;transition:all .15s;}
+.m-tool-btn.active{background:var(--accent);color:#000;border-color:var(--accent);}
+.m-sep{width:1px;height:24px;background:var(--border);flex-shrink:0;margin:0 3px;}
+#m-panel-btn{margin-left:auto;flex-shrink:0;padding:6px 10px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-family:'Space Mono',monospace;font-size:9px;cursor:pointer;white-space:nowrap;}
+/* mobile slide-up panel */
+#mobile-panel{display:none;background:var(--panel);border-top:1px solid var(--border);padding:12px 14px 16px;max-height:55vh;overflow-y:auto;}
+#mobile-panel.open{display:block;}
+#mobile-panel .panel-label{margin-bottom:8px;}
+.mp-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.mp-label{font-size:10px;color:var(--muted);min-width:52px;}
+.mp-val{font-size:10px;color:var(--text);min-width:30px;text-align:right;}
+#m-color-btn{width:26px;height:26px;border-radius:50%;border:2px solid var(--border);cursor:pointer;background:#000;flex-shrink:0;}
+#m-layers-mini{margin-top:10px;}
+.m-layer-row{display:flex;align-items:center;gap:8px;padding:5px;border-radius:7px;border:1px solid transparent;cursor:pointer;}
+.m-layer-row.active{border-color:var(--accent);background:#252528;}
+.m-layer-thumb{width:26px;height:26px;border-radius:4px;overflow:hidden;background:repeating-conic-gradient(#ccc 0% 25%,#fff 0% 50%) 0 0/6px 6px;flex-shrink:0;border:1px solid var(--border);}
+.m-layer-thumb canvas{width:100%;height:100%;display:block;}
+.m-layer-name{font-size:10px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.m-add-layer{width:100%;padding:7px;background:transparent;border:1px dashed var(--border);border-radius:7px;color:var(--muted);font-family:'Space Mono',monospace;font-size:10px;cursor:pointer;margin-top:6px;transition:all .15s;}
+.m-add-layer:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ═══ TIMELAPSE MODAL (z-index mega high, pointer-events all) ═══ */
+#timelapse-modal{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.9);
+  z-index:99999; /* WAY above event canvas */
+  align-items:center;justify-content:center;
+  backdrop-filter:blur(12px);
+  cursor:default!important;
+  pointer-events:all!important;
+}
+#timelapse-modal.open{display:flex;}
+/* nuke crosshair cursor from everything inside modal */
+#timelapse-modal,#timelapse-modal *{cursor:default!important;}
+#timelapse-modal button,#timelapse-modal select,#timelapse-modal input{cursor:pointer!important;}
+
+#timelapse-box{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;width:580px;max-width:94vw;max-height:93vh;overflow-y:auto;}
+#timelapse-box h2{font-family:'Syne',sans-serif;font-size:19px;margin-bottom:12px;color:var(--accent);}
+
+/* mode picker tabs */
+#tl-mode-tabs{display:flex;gap:8px;margin-bottom:14px;}
+.tl-tab{flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Space Mono',monospace;font-size:9px;cursor:pointer!important;transition:all .15s;text-transform:uppercase;letter-spacing:1px;text-align:center;}
+.tl-tab.active{background:rgba(200,255,62,.15);border-color:var(--accent);color:var(--accent);}
+.tl-tab-desc{font-size:9px;color:var(--muted);margin-bottom:12px;text-align:center;line-height:1.6;}
+
+#timelapse-canvas-wrap{background:repeating-conic-gradient(#ccc 0% 25%,#fff 0% 50%) 0 0/12px 12px;border-radius:8px;overflow:hidden;margin-bottom:12px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;position:relative;}
+#timelapse-canvas{max-width:100%;display:block;}
+/* zoom overlay shown in cinematic mode */
+#tl-zoom-indicator{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.7);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:10px;color:var(--accent);pointer-events:none;display:none;}
+
+#timelapse-controls{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+#tl-progress{flex:1;-webkit-appearance:none;height:4px;border-radius:2px;background:var(--border);outline:none;}
+#tl-progress::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--accent);}
+#tl-play-btn{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+#tl-play-btn:hover{background:var(--accent);color:#000;border-color:var(--accent);}
+#tl-speed{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text);font-family:'Space Mono',monospace;font-size:10px;}
+#tl-stroke-count{font-size:10px;color:var(--muted);text-align:center;margin-bottom:10px;}
+#close-tl-btn{width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Space Mono',monospace;font-size:10px;transition:all .15s;text-transform:uppercase;letter-spacing:1px;}
+#close-tl-btn:hover{color:var(--text);border-color:var(--text);}
+
+/* cursor preview (hidden inside modal via z-index being lower) */
+#cursor-preview{position:fixed;pointer-events:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);transform:translate(-50%,-50%);z-index:100;display:none;mix-blend-mode:difference;align-items:center;justify-content:center;}
+#cursor-preview.fill-mode{border:none;border-radius:0;font-size:22px;width:auto!important;height:auto!important;mix-blend-mode:normal;}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:700px){
+  #toolbar{display:none;}
+  #right-panel{display:none;}
+  #mobile-toolbar{display:flex;}
+  #layer-delete-all{display:none;}
+  #editor-topbar{padding:0 8px;gap:4px;}
+  .topbar-btn span.label{display:none;}
+  #artwork-title-input{font-size:12px;}
+  #back-btn{font-size:9px;padding:4px 7px;}
+  #dashboard{padding:24px 16px 80px;}
+  .dash-logo{font-size:32px;}
+  #new-artwork-btn{padding:10px 16px;font-size:11px;}
+  #artwork-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;}
+}
+@media(min-width:701px){
+  #mobile-toolbar{display:none!important;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════ DASHBOARD ══════════ -->
+<div id="dashboard">
+  <div class="dash-header">
+    <div>
+      <div class="dash-subtitle">your canvas</div>
+      <div class="dash-logo">drw</div>
+    </div>
+    <button id="new-artwork-btn"><span style="font-size:18px;line-height:1">+</span> New Artwork</button>
+  </div>
+  <div class="dash-section-label">artworks</div>
+  <div id="artwork-grid">
+    <div class="empty-state">
+      <div class="big">🎨</div>
+      <p>no artworks yet<br>hit <strong style="color:var(--accent)">+ New Artwork</strong> to start drawing</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ EDITOR ══════════ -->
+<div id="editor" class="hidden">
+
+  <div id="editor-topbar">
+    <button id="back-btn">← <span class="label">back</span></button>
+    <input id="artwork-title-input" type="text" placeholder="untitled" spellcheck="false" maxlength="60">
+    <div id="topbar-right">
+      <button class="topbar-btn" id="timelapse-btn">▶ <span class="label">timelapse</span></button>
+      <button class="topbar-btn accent" id="save-btn"><span class="label">save</span>💾</button>
+      <button class="topbar-btn" id="export-btn">↓<span class="label"> png</span></button>
+    </div>
+  </div>
+
+  <div id="editor-body">
+
+    <!-- DESKTOP LEFT TOOLBAR -->
+    <div id="toolbar">
+      <button class="tool-btn active" id="pen-btn">✏️</button>
+      <button class="tool-btn" id="eraser-btn">⬜</button>
+      <button class="tool-btn" id="fill-btn">🪣</button>
+      <div class="tool-divider"></div>
+      <button class="tool-btn" id="undo-btn">↩</button>
+      <button class="tool-btn" id="redo-btn">↪</button>
+      <button class="tool-btn" id="clear-btn">🗑</button>
+      <div class="tool-divider"></div>
+      <input type="color" id="color-input" value="#000000">
+      <div id="color-btn" onclick="document.getElementById('color-input').click()"></div>
+      <div class="tool-divider"></div>
+      <input type="file" id="img-upload-input" accept="image/*">
+      <button class="tool-btn" id="img-upload-btn">🖼</button>
+      <div id="size-display">px<br>—</div>
+    </div>
+
+    <!-- CANVAS -->
+    <div id="canvas-container">
+      <div id="canvas-wrapper"></div>
+    </div>
+
+    <!-- DESKTOP RIGHT PANEL -->
+    <div id="right-panel">
+      <div class="panel-section">
+        <div class="panel-label">Brush</div>
+        <div class="brush-grid" id="brush-grid"></div>
+        <div class="slider-row"><span>Size</span><span class="slider-val" id="size-val">8px</span></div>
+        <input type="range" id="size-slider" min="1" max="80" value="8">
+        <div class="slider-row" style="margin-top:9px"><span>Opacity</span><span class="slider-val" id="opacity-val">100%</span></div>
+        <input type="range" id="opacity-slider" min="1" max="100" value="100">
+        <div class="toggle-row"><span>Stabilizer (S)</span><button class="toggle" id="stabilizer-toggle"></button></div>
+        <div style="margin-top:7px">
+          <div class="slider-row"><span>Strength</span><span class="slider-val" id="stab-val">6</span></div>
+          <input type="range" id="stab-slider" min="2" max="24" value="6">
+        </div>
+      </div>
+      <div id="layers-header">
+        <div class="panel-label" style="margin:0">Layers</div>
+        <button id="add-layer-btn">+</button>
+      </div>
+      <div id="layers-list"></div>
+      <div id="bottom-actions">
+        <button class="action-btn primary" id="tl-open-btn">▶ Timelapse</button>
+        <button class="action-btn" id="export-btn2">↓ Export PNG</button>
+      </div>
+    </div>
+
+  </div><!-- /editor-body -->
+
+  <!-- MOBILE BOTTOM TOOLBAR -->
+  <div id="mobile-toolbar">
+    <div id="mobile-tool-row">
+      <button class="m-tool-btn active" id="m-pen-btn">✏️</button>
+      <button class="m-tool-btn" id="m-eraser-btn">⬜</button>
+      <button class="m-tool-btn" id="m-fill-btn">🪣</button>
+      <div class="m-sep"></div>
+      <button class="m-tool-btn" id="m-undo-btn">↩</button>
+      <button class="m-tool-btn" id="m-redo-btn">↪</button>
+      <div class="m-sep"></div>
+      <input type="color" id="m-color-input" value="#000000" style="display:none">
+      <button class="m-tool-btn" id="m-color-btn-tb" style="font-size:11px;">🎨</button>
+      <button class="m-tool-btn" id="m-tl-btn">▶</button>
+      <button id="m-panel-btn">⚙ tools</button>
+    </div>
+    <div id="mobile-panel">
+      <div class="panel-label">Brush</div>
+      <div class="brush-grid" id="m-brush-grid" style="margin-bottom:10px;"></div>
+      <div class="mp-row"><span class="mp-label">Size</span><input type="range" id="m-size-slider" min="1" max="80" value="8" style="flex:1"><span class="mp-val" id="m-size-val">8px</span></div>
+      <div class="mp-row"><span class="mp-label">Opacity</span><input type="range" id="m-opacity-slider" min="1" max="100" value="100" style="flex:1"><span class="mp-val" id="m-opacity-val">100%</span></div>
+      <div class="mp-row"><span class="mp-label">Stabilizer</span><button class="toggle" id="m-stab-toggle"></button></div>
+      <div style="margin-top:8px">
+        <div class="panel-label">Layers</div>
+        <div id="m-layers-mini"></div>
+        <button class="m-add-layer" id="m-add-layer-btn">+ add layer</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /editor -->
+
+<!-- TIMELAPSE MODAL -->
+<div id="timelapse-modal">
+  <div id="timelapse-box">
+    <h2>timelapse</h2>
+    <div id="tl-mode-tabs">
+      <button class="tl-tab active" data-mode="strokes">🎨 Stroke replay</button>
+      <button class="tl-tab" data-mode="cinematic">🎬 Cinematic zoom</button>
+    </div>
+    <div class="tl-tab-desc" id="tl-tab-desc">Replays every brush stroke in order — private layers hidden</div>
+    <div id="timelapse-canvas-wrap">
+      <canvas id="timelapse-canvas"></canvas>
+      <div id="tl-zoom-indicator">1.0×</div>
+    </div>
+    <div id="tl-stroke-count"></div>
+    <div id="timelapse-controls">
+      <button id="tl-play-btn">▶</button>
+      <input type="range" id="tl-progress" min="0" value="0">
+      <select id="tl-speed">
+        <option value="0.1">0.1×</option>
+        <option value="0.25">0.25×</option>
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+        <option value="8">8×</option>
+      </select>
+    </div>
+    <button id="close-tl-btn">✕ close</button>
+  </div>
+</div>
+
+<!-- NEW ARTWORK MODAL -->
+<div id="new-art-modal">
+  <div id="new-art-box">
+    <h2>new artwork</h2>
+    <p class="sub">choose a canvas size or start from an image</p>
+
+    <div class="new-art-section">
+      <div class="new-art-label">Canvas Size</div>
+      <div class="size-presets" id="size-presets">
+        <button class="size-preset active" data-w="800" data-h="600"><span class="sp-name">Standard</span>800 × 600</button>
+        <button class="size-preset" data-w="1920" data-h="1080"><span class="sp-name">HD</span>1920 × 1080</button>
+        <button class="size-preset" data-w="1080" data-h="1080"><span class="sp-name">Square</span>1080 × 1080</button>
+        <button class="size-preset" data-w="1080" data-h="1920"><span class="sp-name">Portrait</span>1080 × 1920</button>
+        <button class="size-preset" data-w="2480" data-h="3508"><span class="sp-name">A4 Print</span>2480 × 3508</button>
+        <button class="size-preset" data-w="0" data-h="0"><span class="sp-name">Custom</span>set below</button>
+      </div>
+      <div class="custom-size-row" id="custom-size-row" style="display:none">
+        <input type="number" id="custom-w" placeholder="width" min="100" max="4000" value="800">
+        <span>×</span>
+        <input type="number" id="custom-h" placeholder="height" min="100" max="4000" value="600">
+        <span style="font-size:9px;color:var(--muted)">px</span>
+      </div>
+    </div>
+
+    <div class="new-art-divider"><span>or start from image</span></div>
+
+    <input type="file" id="img-from-file-input" accept="image/*">
+    <div id="img-drop-zone">
+      <div class="drop-icon">🖼</div>
+      <p>tap to choose an image<br>canvas will match image size</p>
+      <div class="drop-hint">jpg, png, webp, gif</div>
+    </div>
+    <div id="img-preview-wrap">
+      <img id="img-preview-img" src="" alt="">
+      <button class="img-clear" id="img-preview-clear">×</button>
+    </div>
+    <div id="img-size-info"></div>
+
+    <div class="new-art-actions" style="margin-top:22px">
+      <button id="new-art-cancel">cancel</button>
+      <button id="new-art-create">create →</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE MODAL -->
+<div id="confirm-modal">
+  <div id="confirm-box">
+    <p id="confirm-msg">delete this artwork?</p>
+    <div class="confirm-actions">
+      <button id="confirm-cancel-btn">cancel</button>
+      <button id="confirm-ok-btn">delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="cursor-preview"></div>
+
+<script>
+// ═══════════════════════════════════════════
+//  STORAGE
+// ═══════════════════════════════════════════
+let artworks = [];
+try { artworks = JSON.parse(localStorage.getItem('drw_artworks')||'[]'); } catch(e){}
+
+function saveArtworks(){
+  try{
+    const lite=artworks.map(a=>({
+      id:a.id,name:a.name,createdAt:a.createdAt,thumbnail:a.thumbnail,
+      strokeData:(a.strokeData||[]).map(s=>({...s,snapshot:undefined,imgData:undefined})),
+      zoomEvents:(a.zoomEvents||[])
+    }));
+    localStorage.setItem('drw_artworks',JSON.stringify(lite));
+  }catch(e){}
+}
+
+// ═══════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════
+function showDashboard(){
+  document.getElementById('dashboard').classList.remove('hidden');
+  document.getElementById('editor').classList.add('hidden');
+  document.getElementById('cursor-preview').style.display='none';
+  renderDashboard();
+}
+
+function formatDate(ts){
+  return new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+
+function renderDashboard(){
+  const grid=document.getElementById('artwork-grid');
+  grid.innerHTML='';
+  if(!artworks.length){
+    grid.innerHTML=`<div class="empty-state"><div class="big">🎨</div><p>no artworks yet<br>hit <strong style="color:var(--accent)">+ New Artwork</strong> to start drawing</p></div>`;
+    return;
+  }
+  artworks.slice().reverse().forEach(art=>{
+    const card=document.createElement('div');
+    card.className='artwork-card';
+    card.innerHTML=`
+      <div class="artwork-preview">${art.thumbnail?`<img src="${art.thumbnail}">`:'<span style="color:var(--muted);font-size:10px">empty</span>'}</div>
+      <div class="artwork-meta">
+        <div class="artwork-info"><div class="artwork-name">${art.name||'untitled'}</div><div class="artwork-date">${formatDate(art.createdAt)}</div></div>
+        <button class="artwork-edit-btn" data-id="${art.id}">edit</button>
+      </div>
+      <button class="artwork-delete-btn" data-id="${art.id}">×</button>
+    `;
+    card.querySelector('.artwork-edit-btn').addEventListener('click',e=>{e.stopPropagation();openArtwork(art.id);});
+    card.querySelector('.artwork-delete-btn').addEventListener('click',async e=>{
+      e.stopPropagation();
+      const ok=await customConfirm(`delete <span class="confirm-name">"${art.name||'untitled'}"</span>?`);
+      if(ok){artworks=artworks.filter(a=>a.id!==art.id);saveArtworks();renderDashboard();}
+    });
+    card.addEventListener('click',()=>openArtwork(art.id));
+    grid.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════════
+//  NEW ARTWORK MODAL
+// ═══════════════════════════════════════════
+let pendingW=800, pendingH=600, pendingImgSrc=null;
+
+function openNewArtModal(){
+  pendingW=800; pendingH=600; pendingImgSrc=null;
+  // reset UI
+  document.querySelectorAll('.size-preset').forEach(b=>b.classList.toggle('active',b.dataset.w==='800'));
+  document.getElementById('custom-size-row').style.display='none';
+  document.getElementById('custom-w').value=800;
+  document.getElementById('custom-h').value=600;
+  document.getElementById('img-drop-zone').style.display='block';
+  document.getElementById('img-preview-wrap').style.display='none';
+  document.getElementById('img-size-info').textContent='';
+  document.getElementById('img-from-file-input').value='';
+  document.getElementById('new-art-modal').classList.add('open');
+}
+
+// size presets
+document.querySelectorAll('.size-preset').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.size-preset').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const w=parseInt(btn.dataset.w), h=parseInt(btn.dataset.h);
+    const isCustom = w===0 && h===0;
+    document.getElementById('custom-size-row').style.display = isCustom?'flex':'none';
+    if(!isCustom && !pendingImgSrc){ pendingW=w; pendingH=h; }
+  });
+});
+
+document.getElementById('custom-w').addEventListener('input',e=>{
+  if(!pendingImgSrc) pendingW=Math.max(100,Math.min(4000,parseInt(e.target.value)||800));
+});
+document.getElementById('custom-h').addEventListener('input',e=>{
+  if(!pendingImgSrc) pendingH=Math.max(100,Math.min(4000,parseInt(e.target.value)||600));
+});
+
+// image from file
+function handleNewArtImage(file){
+  if(!file||!file.type.startsWith('image/')) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      pendingImgSrc=ev.target.result;
+      pendingW=Math.min(img.width,3000);
+      pendingH=Math.min(img.height,3000);
+      // show preview
+      document.getElementById('img-drop-zone').style.display='none';
+      document.getElementById('img-preview-wrap').style.display='block';
+      document.getElementById('img-preview-img').src=ev.target.result;
+      document.getElementById('img-size-info').textContent=`canvas will be ${pendingW} × ${pendingH}px`;
+      // unselect size presets
+      document.querySelectorAll('.size-preset').forEach(b=>b.classList.remove('active'));
+    };
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('img-drop-zone').addEventListener('click',()=>document.getElementById('img-from-file-input').click());
+document.getElementById('img-from-file-input').addEventListener('change',function(){ handleNewArtImage(this.files[0]); this.value=''; });
+
+const dropZone=document.getElementById('img-drop-zone');
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag-over');});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('drag-over');handleNewArtImage(e.dataTransfer.files[0]);});
+
+document.getElementById('img-preview-clear').addEventListener('click',()=>{
+  pendingImgSrc=null;
+  document.getElementById('img-drop-zone').style.display='block';
+  document.getElementById('img-preview-wrap').style.display='none';
+  document.getElementById('img-size-info').textContent='';
+  // re-select first preset
+  const first=document.querySelector('.size-preset');
+  first.classList.add('active');
+  pendingW=parseInt(first.dataset.w); pendingH=parseInt(first.dataset.h);
+});
+
+document.getElementById('new-art-cancel').addEventListener('click',()=>{
+  document.getElementById('new-art-modal').classList.remove('open');
+});
+
+document.getElementById('new-art-create').addEventListener('click',()=>{
+  // read custom fields if custom selected
+  const customVisible=document.getElementById('custom-size-row').style.display!=='none';
+  if(customVisible && !pendingImgSrc){
+    pendingW=Math.max(100,Math.min(4000,parseInt(document.getElementById('custom-w').value)||800));
+    pendingH=Math.max(100,Math.min(4000,parseInt(document.getElementById('custom-h').value)||600));
+  }
+  document.getElementById('new-art-modal').classList.remove('open');
+  const art={
+    id:Date.now()+Math.random(), name:'untitled', createdAt:Date.now(),
+    thumbnail:null, strokeData:[], zoomEvents:[],
+    canvasW:pendingW, canvasH:pendingH,
+    bgImageSrc: pendingImgSrc||null
+  };
+  artworks.push(art);
+  saveArtworks();
+  openArtwork(art.id);
+});
+
+document.getElementById('new-artwork-btn').addEventListener('click', openNewArtModal);
+
+// ═══════════════════════════════════════════
+//  CUSTOM CONFIRM
+// ═══════════════════════════════════════════
+let _confirmResolve=null;
+function customConfirm(msg){
+  return new Promise(resolve=>{
+    _confirmResolve=resolve;
+    document.getElementById('confirm-msg').innerHTML=msg;
+    document.getElementById('confirm-modal').classList.add('open');
+  });
+}
+document.getElementById('confirm-ok-btn').addEventListener('click',()=>{
+  document.getElementById('confirm-modal').classList.remove('open');
+  if(_confirmResolve){ _confirmResolve(true); _confirmResolve=null; }
+});
+document.getElementById('confirm-cancel-btn').addEventListener('click',()=>{
+  document.getElementById('confirm-modal').classList.remove('open');
+  if(_confirmResolve){ _confirmResolve(false); _confirmResolve=null; }
+});
+
+function openArtwork(id){
+  currentArtworkId=id;
+  const art=artworks.find(a=>a.id===id);
+  document.getElementById('artwork-title-input').value=art.name||'';
+  document.getElementById('dashboard').classList.add('hidden');
+  document.getElementById('editor').classList.remove('hidden');
+  initEditor(art);
+}
+
+// ═══════════════════════════════════════════
+//  BRUSHES
+// ═══════════════════════════════════════════
+const BRUSHES=[
+  {id:'pen',label:'Pen',icon:'✏️'},
+  {id:'soft',label:'Soft',icon:'🖌️'},
+  {id:'airbrush',label:'Air',icon:'💨'},
+  {id:'dip',label:'Dip',icon:'🪶'},
+  {id:'crayon',label:'Crayon',icon:'🖍️'},
+  {id:'marker',label:'Marker',icon:'🖊️'},
+];
+let currentBrushId='pen';
+
+function buildBrushGrid(containerId){
+  const grid=document.getElementById(containerId);
+  if(!grid) return;
+  grid.innerHTML='';
+  BRUSHES.forEach(b=>{
+    const chip=document.createElement('button');
+    chip.className='brush-chip'+(b.id===currentBrushId?' active':'');
+    chip.dataset.bid=b.id;
+    chip.innerHTML=`<span class="b-icon">${b.icon}</span>${b.label}`;
+    chip.addEventListener('click',()=>{
+      currentBrushId=b.id;
+      document.querySelectorAll('.brush-chip').forEach(c=>c.classList.toggle('active',c.dataset.bid===b.id));
+      if(currentTool!=='eraser'&&currentTool!=='fill') setTool('pen');
+    });
+    grid.appendChild(chip);
+  });
+}
+
+// ═══════════════════════════════════════════
+//  EDITOR STATE
+// ═══════════════════════════════════════════
+let W=800,H=600; // mutable — set per artwork
+let layers=[],activeLayerIdx=0;
+let currentTool='pen',currentColor='#000000',currentSize=8,currentOpacity=1.0;
+let stabilizerOn=false,stabStrength=6;
+let isDrawing=false,lastX=0,lastY=0,stabBuffer=[];
+let allStrokes=[],currentStroke=null;
+let currentArtworkId=null;
+
+// zoom / pan state
+let viewScale=1,viewX=0,viewY=0;
+let zoomEvents=[]; // {t, scale, cx, cy} — recorded during drawing session
+
+// timelapse
+let tlMode='strokes'; // 'strokes' | 'cinematic'
+let tlPlaying=false,tlStrokes=[],tlAnimId=null;
+let tlStrokeProgress=0,tlPointProgress=0,tlLastTs=0;
+let tlZoomEvents=[],tlZoomIdx=0;
+
+// canvas refs (set in initEditor)
+let bgCanvas,bgCtx,eventCanvas,wrapper;
+
+// ═══════════════════════════════════════════
+//  INIT EDITOR
+// ═══════════════════════════════════════════
+function initEditor(art){
+  // set canvas dimensions from artwork
+  W = art.canvasW || 800;
+  H = art.canvasH || 600;
+
+  layers=[];allStrokes=art.strokeData?[...art.strokeData]:[];
+  zoomEvents=art.zoomEvents?[...art.zoomEvents]:[];
+  activeLayerIdx=0;currentTool='pen';isDrawing=false;
+  viewScale=1;viewX=0;viewY=0;lastRecordedScale=1;
+
+  wrapper=document.getElementById('canvas-wrapper');
+  wrapper.innerHTML='';
+  wrapper.style.cssText=`width:${W}px;height:${H}px;position:relative;`;
+
+  bgCanvas=document.createElement('canvas');
+  bgCanvas.width=W;bgCanvas.height=H;
+  bgCanvas.style.cssText='position:absolute;top:0;left:0;z-index:0;pointer-events:none;';
+  bgCtx=bgCanvas.getContext('2d');
+  bgCtx.fillStyle='#ffffff';bgCtx.fillRect(0,0,W,H);
+  wrapper.appendChild(bgCanvas);
+
+  eventCanvas=document.createElement('canvas');
+  eventCanvas.width=W;eventCanvas.height=H;
+  eventCanvas.style.cssText='position:absolute;top:0;left:0;z-index:9999;touch-action:none;';
+  wrapper.appendChild(eventCanvas);
+
+  wireCanvasEvents();
+  buildBrushGrid('brush-grid');
+  buildBrushGrid('m-brush-grid');
+  setTool('pen');
+  addLayer('Background');
+
+  // if artwork was created from an image, draw it onto the background layer
+  if(art.bgImageSrc){
+    const img=new Image();
+    img.onload=()=>{
+      const layer=layers[0];
+      layer.ctx.drawImage(img,0,0,W,H);
+      updateThumb(layer);
+      saveSnapshot(layer); // so undo doesn't erase the base image
+    };
+    img.src=art.bgImageSrc;
+  }
+
+  // auto-scale the view so the canvas fits in the viewport
+  const cont=document.getElementById('canvas-container');
+  const cw=cont.clientWidth-40, ch=cont.clientHeight-40;
+  const fitScale=Math.min(1, cw/W, ch/H);
+  viewScale=fitScale; viewX=0; viewY=0; lastRecordedScale=fitScale;
+  applyViewTransform();
+
+  // reset sliders
+  document.getElementById('color-btn').style.background=currentColor;
+  document.getElementById('size-display').innerHTML='px<br>'+currentSize;
+  document.getElementById('size-slider').value=currentSize;
+  document.getElementById('opacity-slider').value=100;
+  document.getElementById('stab-slider').value=stabStrength;
+  document.getElementById('stabilizer-toggle').classList.toggle('on',stabilizerOn);
+  document.getElementById('m-size-slider').value=currentSize;
+  document.getElementById('m-opacity-slider').value=100;
+  updateCursorPreview();
+}
+
+// ═══════════════════════════════════════════
+//  VIEW TRANSFORM (zoom+pan)
+// ═══════════════════════════════════════════
+function applyViewTransform(){
+  if(!wrapper) return;
+  wrapper.style.transform=`translate(${viewX}px,${viewY}px) scale(${viewScale})`;
+  wrapper.style.transformOrigin='center center';
+}
+
+let lastRecordedScale=1;
+function recordZoomEvent(){
+  // only record if zoom actually changed meaningfully
+  if(Math.abs(viewScale-lastRecordedScale)<0.01) return;
+  lastRecordedScale=viewScale;
+  // use allStrokes.length as the timestamp so it aligns with stroke replay
+  zoomEvents.push({t:allStrokes.length,scale:viewScale,cx:viewX,cy:viewY});
+}
+
+// ═══════════════════════════════════════════
+//  CANVAS EVENT WIRING
+// ═══════════════════════════════════════════
+// touch state
+let touches={};
+let pinchStartDist=0,pinchStartScale=1,pinchStartMidX=0,pinchStartMidY=0;
+let pinchStartVX=0,pinchStartVY=0;
+
+function wireCanvasEvents(){
+  eventCanvas.addEventListener('mousedown',startDraw);
+  eventCanvas.addEventListener('mousemove',e=>{draw(e);moveCursor(e);});
+  eventCanvas.addEventListener('mouseup',endDraw);
+  eventCanvas.addEventListener('mouseleave',()=>{endDraw();document.getElementById('cursor-preview').style.display='none';});
+  eventCanvas.addEventListener('mouseenter',()=>{document.getElementById('cursor-preview').style.display='flex';updateCursorPreview();});
+  eventCanvas.addEventListener('touchstart',onTouchStart,{passive:false});
+  eventCanvas.addEventListener('touchmove',onTouchMove,{passive:false});
+  eventCanvas.addEventListener('touchend',onTouchEnd,{passive:false});
+  eventCanvas.addEventListener('touchcancel',onTouchEnd,{passive:false});
+  // pinch zoom via wheel too
+  document.getElementById('canvas-container').addEventListener('wheel',onWheel,{passive:false});
+}
+
+function onWheel(e){
+  e.preventDefault();
+  const delta=e.deltaY>0?0.9:1.1;
+  const rect=document.getElementById('canvas-container').getBoundingClientRect();
+  const mx=e.clientX-rect.left-rect.width/2;
+  const my=e.clientY-rect.top-rect.height/2;
+  viewX=(viewX-mx)*delta+mx;
+  viewY=(viewY-my)*delta+my;
+  viewScale=Math.max(0.2,Math.min(8,viewScale*delta));
+  applyViewTransform();
+  recordZoomEvent();
+}
+
+function onTouchStart(e){
+  e.preventDefault();
+  Array.from(e.changedTouches).forEach(t=>{ touches[t.identifier]=t; });
+  const tc=Object.values(touches);
+  if(tc.length===1){
+    startDraw(tc[0],true);
+  } else if(tc.length===2){
+    endDraw();
+    pinchStartDist=touchDist(tc[0],tc[1]);
+    pinchStartScale=viewScale;
+    pinchStartVX=viewX;pinchStartVY=viewY;
+    const mid=touchMid(tc[0],tc[1]);
+    const rect=document.getElementById('canvas-container').getBoundingClientRect();
+    pinchStartMidX=mid.x-rect.left-rect.width/2;
+    pinchStartMidY=mid.y-rect.top-rect.height/2;
+  }
+}
+
+function onTouchMove(e){
+  e.preventDefault();
+  Array.from(e.changedTouches).forEach(t=>{ touches[t.identifier]=t; });
+  const tc=Object.values(touches);
+  if(tc.length===1&&isDrawing){
+    draw(tc[0],true);
+  } else if(tc.length===2){
+    const d=touchDist(tc[0],tc[1]);
+    const ratio=d/pinchStartDist;
+    viewScale=Math.max(0.2,Math.min(8,pinchStartScale*ratio));
+    const mid=touchMid(tc[0],tc[1]);
+    const rect=document.getElementById('canvas-container').getBoundingClientRect();
+    const curMidX=mid.x-rect.left-rect.width/2;
+    const curMidY=mid.y-rect.top-rect.height/2;
+    viewX=pinchStartVX+(curMidX-pinchStartMidX);
+    viewY=pinchStartVY+(curMidY-pinchStartMidY);
+    applyViewTransform();
+  }
+}
+
+function onTouchEnd(e){
+  e.preventDefault();
+  Array.from(e.changedTouches).forEach(t=>{ delete touches[t.identifier]; });
+  const tc=Object.values(touches);
+  if(tc.length===0){
+    if(isDrawing) endDraw();
+    recordZoomEvent();
+  } else if(tc.length===1){
+    // went from pinch back to single touch
+    recordZoomEvent();
+  }
+}
+
+function touchDist(a,b){return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);}
+function touchMid(a,b){return{x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};}
+
+// ═══════════════════════════════════════════
+//  LAYER MANAGEMENT
+// ═══════════════════════════════════════════
+function makeLayerCanvas(zi){
+  const c=document.createElement('canvas');
+  c.width=W;c.height=H;
+  c.style.cssText=`position:absolute;top:0;left:0;z-index:${zi};pointer-events:none;`;
+  return c;
+}
+
+function addLayer(name){
+  const id=Date.now()+Math.random();
+  const c=makeLayerCanvas(layers.length+1);
+  wrapper.insertBefore(c,eventCanvas);
+  const layer={id,name:name||`Layer ${layers.length+1}`,canvas:c,ctx:c.getContext('2d'),visible:true,privateLayer:false,opacity:1.0,undoStack:[],redoStack:[]};
+  layers.push(layer);activeLayerIdx=layers.length-1;
+  saveSnapshot(layer);renderLayerPanel();return layer;
+}
+
+function deleteLayer(idx){
+  if(layers.length<=1) return;
+  wrapper.removeChild(layers[idx].canvas);
+  allStrokes=allStrokes.filter(s=>s.layerId!==layers[idx].id);
+  layers.splice(idx,1);activeLayerIdx=Math.min(activeLayerIdx,layers.length-1);
+  renderLayerPanel();
+}
+
+function setLayerOpacity(layer,val){layer.opacity=val;layer.canvas.style.opacity=String(val);}
+
+// ═══════════════════════════════════════════
+//  UNDO/REDO
+// ═══════════════════════════════════════════
+function saveSnapshot(layer){
+  layer.undoStack.push(layer.ctx.getImageData(0,0,W,H));
+  layer.redoStack=[];
+  if(layer.undoStack.length>40) layer.undoStack.shift();
+}
+function undo(){
+  const l=layers[activeLayerIdx];if(l.undoStack.length<=1) return;
+  l.redoStack.push(l.undoStack.pop());
+  l.ctx.putImageData(l.undoStack[l.undoStack.length-1],0,0);
+  // push an undo marker into allStrokes so timelapse knows a stroke was undone
+  allStrokes.push({tool:'undo',layerId:l.id,points:[]});
+  updateThumb(l);
+}
+function redo(){
+  const l=layers[activeLayerIdx];if(!l.redoStack.length) return;
+  const n=l.redoStack.pop();l.undoStack.push(n);l.ctx.putImageData(n,0,0);
+  // push a redo marker so timelapse knows the stroke came back
+  allStrokes.push({tool:'redo',layerId:l.id,points:[]});
+  updateThumb(l);
+}
+
+// ═══════════════════════════════════════════
+//  FLOOD FILL
+// ═══════════════════════════════════════════
+function hexToRgb(hex){return[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16),255];}
+function colorsClose(d,i,t,tol){return Math.abs(d[i]-t[0])<=tol&&Math.abs(d[i+1]-t[1])<=tol&&Math.abs(d[i+2]-t[2])<=tol&&Math.abs(d[i+3]-t[3])<=tol;}
+function floodFill(ctx,sx,sy,hex){
+  sx=Math.round(sx);sy=Math.round(sy);
+  if(sx<0||sx>=W||sy<0||sy>=H) return;
+  const id=ctx.getImageData(0,0,W,H);const d=id.data;
+  const ti=(sy*W+sx)*4;const target=[d[ti],d[ti+1],d[ti+2],d[ti+3]];
+  const fill=hexToRgb(hex);const tol=32;
+  if(colorsClose(d,ti,fill,0)) return;
+  const stack=[sx+sy*W];const vis=new Uint8Array(W*H);
+  while(stack.length){
+    const idx=stack.pop();if(vis[idx]) continue;
+    const px=idx*4;if(!colorsClose(d,px,target,tol)) continue;
+    vis[idx]=1;d[px]=fill[0];d[px+1]=fill[1];d[px+2]=fill[2];d[px+3]=fill[3];
+    const x=idx%W,y=Math.floor(idx/W);
+    if(x>0)stack.push(idx-1);if(x<W-1)stack.push(idx+1);
+    if(y>0)stack.push(idx-W);if(y<H-1)stack.push(idx+W);
+  }
+  ctx.putImageData(id,0,0);
+}
+
+// ═══════════════════════════════════════════
+//  BRUSH RENDERING
+// ═══════════════════════════════════════════
+function hexToRgbaStr(hex,a){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return`rgba(${r},${g},${b},${a})`;}
+
+function applyBrushStroke(ctx,x1,y1,x2,y2,brushId,color,size,opacity,isEraser){
+  if(isEraser){
+    ctx.save();ctx.globalCompositeOperation='destination-out';ctx.globalAlpha=1;ctx.strokeStyle='rgba(0,0,0,1)';ctx.lineWidth=size;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();return;
+  }
+  ctx.save();ctx.globalCompositeOperation='source-over';
+  switch(brushId){
+    case'pen':
+      ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();break;
+    case'soft':{
+      const dist=Math.hypot(x2-x1,y2-y1);const steps=Math.max(1,Math.ceil(dist/(size*0.3)));
+      for(let i=0;i<=steps;i++){const t=i/steps;const cx=x1+(x2-x1)*t,cy=y1+(y2-y1)*t;const g=ctx.createRadialGradient(cx,cy,0,cx,cy,size/2);g.addColorStop(0,hexToRgbaStr(color,opacity));g.addColorStop(1,hexToRgbaStr(color,0));ctx.fillStyle=g;ctx.globalAlpha=1;ctx.beginPath();ctx.arc(cx,cy,size/2,0,Math.PI*2);ctx.fill();}break;}
+    case'airbrush':{
+      const dist2=Math.hypot(x2-x1,y2-y1);const steps2=Math.max(1,Math.ceil(dist2/4));
+      for(let i=0;i<=steps2;i++){const t=i/steps2;const cx=x1+(x2-x1)*t,cy=y1+(y2-y1)*t;const r=size*1.5;const dc=Math.floor(size*1.2);ctx.globalAlpha=opacity*0.08;ctx.fillStyle=color;for(let d=0;d<dc;d++){const a=Math.random()*Math.PI*2,rr=Math.random()*r;ctx.beginPath();ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,.8,0,Math.PI*2);ctx.fill();}}break;}
+    case'dip':{
+      const len=Math.hypot(x2-x1,y2-y1);const taper=Math.min(len*.15,size*.5);ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=Math.max(.5,size-taper);ctx.lineCap='round';ctx.lineJoin='round';const mx=(x1+x2)/2+(Math.random()-.5)*1.5,my=(y1+y2)/2+(Math.random()-.5)*1.5;ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(mx,my,x2,y2);ctx.stroke();break;}
+    case'crayon':{
+      const dist3=Math.hypot(x2-x1,y2-y1);const steps3=Math.max(2,Math.ceil(dist3/3));
+      for(let i=0;i<=steps3;i++){const t=i/steps3;const bx=x1+(x2-x1)*t,by=y1+(y2-y1)*t;for(let j=0;j<4;j++){const ox=(Math.random()-.5)*size*.7,oy=(Math.random()-.5)*size*.7;ctx.globalAlpha=opacity*(0.3+Math.random()*.5);ctx.fillStyle=color;ctx.beginPath();ctx.arc(bx+ox,by+oy,size*.18,0,Math.PI*2);ctx.fill();}}break;}
+    case'marker':
+      ctx.globalAlpha=opacity*.85;ctx.strokeStyle=color;ctx.lineWidth=size*1.2;ctx.lineCap='square';ctx.lineJoin='bevel';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();break;
+    default:
+      ctx.globalAlpha=opacity;ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════
+//  DRAWING — get canvas coords
+// ═══════════════════════════════════════════
+function getPos(e,isTouch){
+  // eventCanvas has a CSS transform (scale+translate) applied to its wrapper.
+  // getBoundingClientRect() returns the *on-screen* rect after all transforms,
+  // so we just map clientX/Y into that rect and scale by canvas resolution.
+  const r=eventCanvas.getBoundingClientRect();
+  const src=e;
+  const x=(src.clientX-r.left)*(W/r.width);
+  const y=(src.clientY-r.top)*(H/r.height);
+  return{x,y};
+}
+
+function startDraw(e,isTouch){
+  if(!isTouch) e.preventDefault();
+  const{x,y}=getPos(e,isTouch);
+  const layer=layers[activeLayerIdx];
+  if(currentTool==='fill'){
+    saveSnapshot(layer);
+    floodFill(layer.ctx,x,y,currentColor);
+    // store the resulting imageData so timelapse can replay it exactly
+    const snapAfter = layer.ctx.getImageData(0,0,W,H);
+    allStrokes.push({layerId:layer.id,tool:'fill',brushId:currentBrushId,color:currentColor,size:0,opacity:1,points:[{x,y}],fillSnapshot:snapAfter});
+    updateThumb(layer);return;
+  }
+  isDrawing=true;lastX=x;lastY=y;stabBuffer=[{x,y}];
+  // don't saveSnapshot here — do it in endDraw so undo stack is 1:1 with allStrokes
+  currentStroke={layerId:layer.id,tool:currentTool,brushId:currentBrushId,color:currentColor,size:currentSize,opacity:currentOpacity,points:[{x,y}]};
+}
+
+function getSmoothed(){
+  const len=Math.min(stabBuffer.length,stabStrength);let sx=0,sy=0;
+  for(let i=stabBuffer.length-len;i<stabBuffer.length;i++){sx+=stabBuffer[i].x;sy+=stabBuffer[i].y;}
+  return{x:sx/len,y:sy/len};
+}
+
+function draw(e,isTouch){
+  if(!isTouch) e.preventDefault();
+  if(!isDrawing) return;
+  const{x,y}=getPos(e,isTouch);
+  const layer=layers[activeLayerIdx];if(!layer.visible) return;
+  stabBuffer.push({x,y});if(stabBuffer.length>stabStrength*3) stabBuffer.shift();
+  const pt=stabilizerOn?getSmoothed():{x,y};
+  applyBrushStroke(layer.ctx,lastX,lastY,pt.x,pt.y,currentBrushId,currentColor,currentSize,currentOpacity,currentTool==='eraser');
+  if(currentStroke) currentStroke.points.push({x:pt.x,y:pt.y});
+  lastX=pt.x;lastY=pt.y;updateThumb(layer);
+}
+
+function endDraw(){
+  if(!isDrawing) return;
+  isDrawing=false;stabBuffer=[];
+  if(currentStroke&&currentStroke.points.length>1){
+    allStrokes.push(currentStroke);
+    saveSnapshot(layers[activeLayerIdx]); // snapshot AFTER stroke, so undo stack is 1:1 with allStrokes
+  }
+  currentStroke=null;
+}
+
+// ═══════════════════════════════════════════
+//  IMAGE UPLOAD
+// ═══════════════════════════════════════════
+document.getElementById('img-upload-btn').addEventListener('click',()=>document.getElementById('img-upload-input').click());
+document.getElementById('img-upload-input').addEventListener('change',function(e){
+  const f=e.target.files[0];if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{const img=new Image();img.onload=()=>{
+    const layer=layers[activeLayerIdx];saveSnapshot(layer);
+    const s=Math.min(W/img.width,H/img.height,1);
+    const dw=img.width*s,dh=img.height*s;
+    layer.ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);
+    updateThumb(layer);
+    allStrokes.push({layerId:layer.id,tool:'image',color:null,size:0,opacity:1,points:[{x:0,y:0}]});
+  };img.src=ev.target.result;};
+  r.readAsDataURL(f);this.value='';
+});
+
+// ═══════════════════════════════════════════
+//  THUMBNAILS
+// ═══════════════════════════════════════════
+function updateThumb(layer){
+  document.querySelectorAll(`[data-layer-id="${layer.id}"] .thumb-c,[data-m-layer-id="${layer.id}"] canvas`).forEach(el=>{
+    const tc=el.getContext('2d');tc.clearRect(0,0,el.width,el.height);tc.drawImage(layer.canvas,0,0,el.width,el.height);
+  });
+}
+
+function getArtworkThumbnail(){
+  const out=document.createElement('canvas');out.width=W;out.height=H;
+  const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  layers.forEach(l=>{if(!l.visible) return;ctx.save();ctx.globalAlpha=l.opacity;ctx.drawImage(l.canvas,0,0);ctx.restore();});
+  return out.toDataURL('image/jpeg',.5);
+}
+
+// ═══════════════════════════════════════════
+//  LAYER PANEL
+// ═══════════════════════════════════════════
+function renderLayerPanel(){
+  renderDesktopLayers();
+  renderMobileLayers();
+}
+
+function renderDesktopLayers(){
+  const list=document.getElementById('layers-list');list.innerHTML='';
+  [...layers].reverse().forEach((layer,ri)=>{
+    const idx=layers.length-1-ri;
+    const item=document.createElement('div');
+    item.className='layer-item'+(idx===activeLayerIdx?' active':'');
+    item.dataset.layerId=layer.id;
+    const op=Math.round(layer.opacity*100);
+    item.innerHTML=`
+      <div class="layer-top-row">
+        <div class="layer-thumb"><canvas class="thumb-c" width="30" height="30"></canvas></div>
+        <div class="layer-info">
+          <div class="layer-name" contenteditable="true" spellcheck="false">${layer.name}</div>
+          <div class="layer-badges">
+            <span class="badge vis-badge ${layer.visible?'':'off'}">👁</span>
+            <span class="badge private-badge ${layer.privateLayer?'on':''}">${layer.privateLayer?'🔒 priv':'🔓 pub'}</span>
+          </div>
+        </div>
+        <button class="layer-delete">×</button>
+      </div>
+      <div class="layer-opacity-row">
+        <span class="layer-opacity-label">Opacity</span>
+        <input type="range" class="layer-opacity-slider" min="0" max="100" value="${op}">
+        <span class="layer-opacity-val">${op}%</span>
+      </div>`;
+    item.querySelector('.thumb-c').getContext('2d').drawImage(layer.canvas,0,0,30,30);
+    item.addEventListener('click',e=>{if(e.target.closest('.layer-delete,.badge,.layer-opacity-row')||e.target.getAttribute('contenteditable')) return;activeLayerIdx=idx;renderLayerPanel();});
+    const nm=item.querySelector('.layer-name');
+    nm.addEventListener('input',()=>layer.name=nm.textContent);
+    nm.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nm.blur();}});
+    item.querySelector('.vis-badge').addEventListener('click',e=>{e.stopPropagation();layer.visible=!layer.visible;layer.canvas.style.visibility=layer.visible?'visible':'hidden';renderLayerPanel();});
+    item.querySelector('.private-badge').addEventListener('click',e=>{e.stopPropagation();layer.privateLayer=!layer.privateLayer;renderLayerPanel();});
+    item.querySelector('.layer-delete').addEventListener('click',e=>{e.stopPropagation();deleteLayer(idx);});
+    const ops=item.querySelector('.layer-opacity-slider'),opv=item.querySelector('.layer-opacity-val');
+    ops.addEventListener('input',e=>{e.stopPropagation();setLayerOpacity(layer,parseInt(e.target.value)/100);opv.textContent=e.target.value+'%';});
+    ops.addEventListener('mousedown',e=>e.stopPropagation());
+    list.appendChild(item);
+  });
+}
+
+function renderMobileLayers(){
+  const cont=document.getElementById('m-layers-mini');cont.innerHTML='';
+  [...layers].reverse().forEach((layer,ri)=>{
+    const idx=layers.length-1-ri;
+    const row=document.createElement('div');
+    row.className='m-layer-row'+(idx===activeLayerIdx?' active':'');
+    row.dataset.mLayerId=layer.id;
+    row.innerHTML=`<div class="m-layer-thumb"><canvas width="26" height="26"></canvas></div><span class="m-layer-name">${layer.name}</span><span class="badge private-badge ${layer.privateLayer?'on':''}" style="font-size:9px">${layer.privateLayer?'🔒':'🔓'}</span>`;
+    row.querySelector('canvas').getContext('2d').drawImage(layer.canvas,0,0,26,26);
+    row.addEventListener('click',()=>{activeLayerIdx=idx;renderLayerPanel();});
+    row.querySelector('.private-badge').addEventListener('click',e=>{e.stopPropagation();layer.privateLayer=!layer.privateLayer;renderLayerPanel();});
+    cont.appendChild(row);
+  });
+}
+
+// ═══════════════════════════════════════════
+//  SAVE / EXPORT
+// ═══════════════════════════════════════════
+function saveCurrentArtwork(){
+  const art=artworks.find(a=>a.id===currentArtworkId);if(!art) return;
+  art.name=document.getElementById('artwork-title-input').value||'untitled';
+  art.thumbnail=getArtworkThumbnail();
+  art.strokeData=allStrokes.filter(s=>s.tool!=='image').map(s=>({...s}));
+  art.zoomEvents=[...zoomEvents];
+  saveArtworks();
+  const btn=document.getElementById('save-btn');
+  btn.textContent='✓ saved';btn.style.background='#1e2e08';
+  setTimeout(()=>{btn.innerHTML='<span class="label">save</span>💾';btn.style.background='';},1400);
+}
+
+function doExport(){
+  const out=document.createElement('canvas');out.width=W;out.height=H;
+  const ctx=out.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  layers.forEach(l=>{if(!l.visible) return;ctx.save();ctx.globalAlpha=l.opacity;ctx.drawImage(l.canvas,0,0);ctx.restore();});
+  const a=document.createElement('a');
+  a.download=(artworks.find(a=>a.id===currentArtworkId)?.name||'drawing')+'.png';
+  a.href=out.toDataURL();a.click();
+}
+
+document.getElementById('save-btn').addEventListener('click',saveCurrentArtwork);
+document.getElementById('export-btn').addEventListener('click',doExport);
+document.getElementById('export-btn2').addEventListener('click',doExport);
+document.getElementById('back-btn').addEventListener('click',()=>{saveCurrentArtwork();showDashboard();});
+document.getElementById('artwork-title-input').addEventListener('input',()=>{
+  const art=artworks.find(a=>a.id===currentArtworkId);if(art) art.name=document.getElementById('artwork-title-input').value||'untitled';
+});
+
+// ═══════════════════════════════════════════
+//  TIMELAPSE
+// ═══════════════════════════════════════════
+const TL_DESCS={
+  strokes:'Replays every brush stroke in order — private layers hidden',
+  cinematic:'Stroke replay + the same zooms/pans you did while drawing'
+};
+
+tlMode='strokes';
+
+document.querySelectorAll('.tl-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    tlMode=tab.dataset.mode;
+    document.querySelectorAll('.tl-tab').forEach(t=>t.classList.toggle('active',t===tab));
+    document.getElementById('tl-tab-desc').textContent=TL_DESCS[tlMode];
+    document.getElementById('tl-zoom-indicator').style.display=tlMode==='cinematic'?'block':'none';
+    resetTlPlayhead();
+  });
+});
+
+function openTimelapse(){
+  // include undo/redo markers so timelapse replays correctly; exclude private layer strokes
+  tlStrokes=allStrokes.filter(s=>{
+    if(s.tool==='image') return false;
+    if(s.tool==='undo'||s.tool==='redo') return true; // always include control events
+    const l=layers.find(x=>x.id===s.layerId);return l&&!l.privateLayer;
+  });
+  tlZoomEvents=[...zoomEvents];
+  const modal=document.getElementById('timelapse-modal');
+  const tlCanvas=document.getElementById('timelapse-canvas');
+  const maxW=500, maxH=360;
+  const scale=Math.min(maxW/W, maxH/H, 1);
+  tlCanvas.width=W;tlCanvas.height=H;
+  tlCanvas.style.width=Math.round(W*scale)+'px';
+  tlCanvas.style.height=Math.round(H*scale)+'px';
+  const hidden=allStrokes.filter(s=>{const l=layers.find(x=>x.id===s.layerId);return l&&l.privateLayer;}).length;
+  document.getElementById('tl-stroke-count').textContent=`${tlStrokes.length} strokes shown · ${hidden} hidden`;
+  const prog=document.getElementById('tl-progress');prog.max=tlStrokes.length;prog.value=0;
+  document.getElementById('tl-zoom-indicator').style.display=tlMode==='cinematic'?'block':'none';
+  resetTlPlayhead();
+  modal.classList.add('open');
+}
+
+function resetTlPlayhead(){
+  cancelAnimationFrame(tlAnimId);tlPlaying=false;
+  tlStrokeProgress=0;tlPointProgress=0;tlZoomIdx=0;
+  document.getElementById('tl-play-btn').textContent='▶';
+  document.getElementById('tl-progress').value=0;
+  const ctx=document.getElementById('timelapse-canvas').getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+}
+
+function getTlZoomAt(strokeIdx){
+  let ev=null;
+  for(const ze of tlZoomEvents){ if(ze.t<=strokeIdx) ev=ze; }
+  return ev||{scale:1,cx:0,cy:0};
+}
+
+function applyTlZoom(ctx, ze){
+  const sc = ze.scale;
+  // viewX/viewY are the CSS translation of the wrapper div from the container center.
+  // The canvas point visible at the screen center is: (W/2 - viewX/sc, H/2 - viewY/sc)
+  // We want to setTransform so that same canvas point appears at the timelapse canvas center.
+  // setTransform(sc,0,0,sc, tx,ty): maps canvas point (px,py) to screen (sc*px+tx, sc*py+ty)
+  // We want (px,py) = center = (W/2, H/2) to map to (W/2, H/2):
+  //   tx = W/2 - sc*(W/2 - viewX/sc) = W/2 - sc*W/2 + viewX = W/2*(1-sc) + viewX
+  //   ty = H/2*(1-sc) + viewY
+  const tx = W/2*(1-sc) + ze.cx;
+  const ty = H/2*(1-sc) + ze.cy;
+  ctx.setTransform(sc, 0, 0, sc, tx, ty);
+  document.getElementById('tl-zoom-indicator').textContent = sc.toFixed(2)+'×';
+}
+
+function tlDrawUpTo(si,pi){
+  const tlCanvas=document.getElementById('timelapse-canvas');
+  const ctx=tlCanvas.getContext('2d');
+
+  // Clear full canvas first (identity so entire canvas is wiped, not just viewport)
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#fff';
+  ctx.fillRect(0,0,W,H);
+
+  // Apply zoom for cinematic mode AFTER clearing
+  if(tlMode==='cinematic') applyTlZoom(ctx, getTlZoomAt(si));
+
+  // Build effective stroke list per layer, respecting undo/redo
+  const layerStacks={};  // layerId -> [{strokeIdx, partial, pi}]
+  const layerRedoQ={};   // layerId -> undone entries, re-used by redo
+
+  for(let i=0;i<=si;i++){
+    const s=tlStrokes[i]; if(!s) break;
+
+    if(s.tool==='undo'){
+      const stk=layerStacks[s.layerId];
+      if(stk&&stk.length){
+        if(!layerRedoQ[s.layerId]) layerRedoQ[s.layerId]=[];
+        layerRedoQ[s.layerId].push(stk.pop());
+      }
+      continue;
+    }
+    if(s.tool==='redo'){
+      const rq=layerRedoQ[s.layerId];
+      if(rq&&rq.length){
+        if(!layerStacks[s.layerId]) layerStacks[s.layerId]=[];
+        layerStacks[s.layerId].push(rq.pop());
+      }
+      continue;
+    }
+    if(s.tool==='image') continue;
+
+    if(!layerStacks[s.layerId]) layerStacks[s.layerId]=[];
+    layerRedoQ[s.layerId]=[];
+    layerStacks[s.layerId].push({strokeIdx:i, partial:(i===si), pi});
+  }
+
+  // For each layer (in layer order), render its strokes onto a temp canvas, then composite
+  // We process layers in their z-order so compositing is correct
+  const layerOrder=layers.map(l=>l.id);
+
+  layerOrder.forEach(lid=>{
+    const entries=layerStacks[lid];
+    if(!entries||!entries.length) return;
+    const layer=layers.find(l=>l.id===lid);
+    if(!layer||!layer.visible) return;
+
+    // render this layer's strokes onto a temp canvas
+    const tmp=document.createElement('canvas');
+    tmp.width=W; tmp.height=H;
+    const tctx=tmp.getContext('2d');
+
+    // sort entries by original index
+    const sorted=[...entries].sort((a,b)=>a.strokeIdx-b.strokeIdx);
+
+    for(const entry of sorted){
+      const s=tlStrokes[entry.strokeIdx]; if(!s) continue;
+
+      if(s.tool==='fill'){
+        if(s.fillSnapshot){
+          // fillSnapshot is the full layer state after this fill — put it directly
+          tctx.putImageData(s.fillSnapshot,0,0);
+        }
+        continue;
+      }
+
+      const pts=entry.partial ? s.points.slice(0,entry.pi+1) : s.points;
+      if(pts.length<2) continue;
+      for(let p=1;p<pts.length;p++){
+        applyBrushStroke(tctx,pts[p-1].x,pts[p-1].y,pts[p].x,pts[p].y,
+          s.brushId||'pen',s.color,s.size,s.opacity,s.tool==='eraser');
+      }
+    }
+
+    // composite this layer onto the timelapse canvas (respects layer opacity)
+    ctx.save();
+    ctx.globalAlpha=layer.opacity;
+    ctx.drawImage(tmp,0,0);
+    ctx.restore();
+  });
+}
+
+// timelapse tick
+
+function tlTick(ts){
+  if(!tlPlaying) return;
+  const speed=parseFloat(document.getElementById('tl-speed').value);
+  const dt=(ts-tlLastTs)*speed;tlLastTs=ts;
+
+  // skip past any undo/redo markers instantly
+  while(tlStrokeProgress<tlStrokes.length){
+    const s=tlStrokes[tlStrokeProgress];
+    if(!s) break;
+    if(s.tool==='undo'||s.tool==='redo'){tlStrokeProgress++;tlPointProgress=0;continue;}
+    break;
+  }
+
+  tlPointProgress+=dt*0.8;
+  const s=tlStrokes[tlStrokeProgress];
+  if(!s){tlPlaying=false;document.getElementById('tl-play-btn').textContent='▶';return;}
+  while(tlPointProgress>=Math.max(s.points.length,1)){
+    tlPointProgress-=Math.max(s.points.length,1);tlStrokeProgress++;
+    // skip markers
+    while(tlStrokeProgress<tlStrokes.length){
+      const ns=tlStrokes[tlStrokeProgress];
+      if(!ns) break;
+      if(ns.tool==='undo'||ns.tool==='redo'){tlStrokeProgress++;continue;}
+      break;
+    }
+    if(tlStrokeProgress>=tlStrokes.length){
+      tlStrokeProgress=tlStrokes.length-1;tlPointProgress=(tlStrokes[tlStrokeProgress]?.points.length||1)-1;
+      tlPlaying=false;document.getElementById('tl-play-btn').textContent='▶';
+      document.getElementById('tl-progress').value=tlStrokes.length;
+      tlDrawUpTo(tlStrokeProgress,tlPointProgress);return;
+    }
+  }
+  tlDrawUpTo(tlStrokeProgress,Math.floor(tlPointProgress));
+  document.getElementById('tl-progress').value=tlStrokeProgress;
+  tlAnimId=requestAnimationFrame(tlTick);
+}
+
+document.getElementById('tl-play-btn').addEventListener('click',()=>{
+  const atEnd=tlStrokeProgress>=tlStrokes.length-1&&tlPointProgress>=((tlStrokes[tlStrokeProgress]?.points.length||1)-1);
+  if(atEnd){tlStrokeProgress=0;tlPointProgress=0;}
+  tlPlaying=!tlPlaying;
+  document.getElementById('tl-play-btn').textContent=tlPlaying?'⏸':'▶';
+  if(tlPlaying){tlLastTs=performance.now();tlAnimId=requestAnimationFrame(tlTick);}
+  else cancelAnimationFrame(tlAnimId);
+});
+
+document.getElementById('tl-progress').addEventListener('input',e=>{
+  cancelAnimationFrame(tlAnimId);tlPlaying=false;
+  document.getElementById('tl-play-btn').textContent='▶';
+  tlStrokeProgress=parseInt(e.target.value);
+  tlPointProgress=(tlStrokes[tlStrokeProgress]?.points.length||1)-1;
+  tlDrawUpTo(tlStrokeProgress,tlPointProgress);
+});
+
+document.getElementById('close-tl-btn').addEventListener('click',()=>{
+  cancelAnimationFrame(tlAnimId);tlPlaying=false;
+  document.getElementById('timelapse-modal').classList.remove('open');
+});
+
+document.getElementById('timelapse-btn').addEventListener('click',openTimelapse);
+document.getElementById('tl-open-btn').addEventListener('click',openTimelapse);
+document.getElementById('m-tl-btn').addEventListener('click',openTimelapse);
+
+// ═══════════════════════════════════════════
+//  TOOL CONTROLS
+// ═══════════════════════════════════════════
+const cursorPreview=document.getElementById('cursor-preview');
+
+function setTool(tool){
+  currentTool=tool;
+  ['pen','eraser','fill'].forEach(t=>{
+    const b=document.getElementById(t+'-btn');if(b) b.classList.toggle('active',t===tool);
+    const mb=document.getElementById('m-'+t+'-btn');if(mb) mb.classList.toggle('active',t===tool);
+  });
+  if(tool==='fill'){
+    cursorPreview.classList.add('fill-mode');cursorPreview.textContent='🪣';
+    if(eventCanvas) eventCanvas.style.cursor='none';
+  } else {
+    cursorPreview.classList.remove('fill-mode');cursorPreview.textContent='';
+    if(eventCanvas) eventCanvas.style.cursor='crosshair';
+  }
+  updateCursorPreview();
+}
+
+function moveCursor(e){
+  cursorPreview.style.left=e.clientX+'px';cursorPreview.style.top=e.clientY+'px';
+}
+
+function updateCursorPreview(){
+  if(currentTool!=='fill'){cursorPreview.style.width=currentSize+'px';cursorPreview.style.height=currentSize+'px';}
+}
+
+// desktop tool buttons
+document.getElementById('pen-btn').addEventListener('click',()=>setTool('pen'));
+document.getElementById('eraser-btn').addEventListener('click',()=>setTool('eraser'));
+document.getElementById('fill-btn').addEventListener('click',()=>setTool('fill'));
+document.getElementById('undo-btn').addEventListener('click',undo);
+document.getElementById('redo-btn').addEventListener('click',redo);
+document.getElementById('clear-btn').addEventListener('click',()=>{const l=layers[activeLayerIdx];saveSnapshot(l);l.ctx.clearRect(0,0,W,H);updateThumb(l);});
+document.getElementById('add-layer-btn').addEventListener('click',()=>addLayer());
+
+// mobile tool buttons
+document.getElementById('m-pen-btn').addEventListener('click',()=>setTool('pen'));
+document.getElementById('m-eraser-btn').addEventListener('click',()=>setTool('eraser'));
+document.getElementById('m-fill-btn').addEventListener('click',()=>setTool('fill'));
+document.getElementById('m-undo-btn').addEventListener('click',undo);
+document.getElementById('m-redo-btn').addEventListener('click',redo);
+document.getElementById('m-add-layer-btn').addEventListener('click',()=>addLayer());
+
+// mobile panel toggle
+document.getElementById('m-panel-btn').addEventListener('click',()=>{
+  document.getElementById('mobile-panel').classList.toggle('open');
+});
+
+// mobile color
+document.getElementById('m-color-btn-tb').addEventListener('click',()=>document.getElementById('m-color-input').click());
+document.getElementById('m-color-input').addEventListener('input',e=>{
+  currentColor=e.target.value;
+  document.getElementById('color-btn').style.background=currentColor;
+  document.getElementById('color-input').value=currentColor;
+});
+
+// sliders (desktop)
+document.getElementById('size-slider').addEventListener('input',e=>{
+  currentSize=parseInt(e.target.value);
+  document.getElementById('size-val').textContent=currentSize+'px';
+  document.getElementById('size-display').innerHTML='px<br>'+currentSize;
+  document.getElementById('m-size-slider').value=currentSize;
+  document.getElementById('m-size-val').textContent=currentSize+'px';
+  updateCursorPreview();
+});
+document.getElementById('opacity-slider').addEventListener('input',e=>{
+  currentOpacity=parseInt(e.target.value)/100;
+  document.getElementById('opacity-val').textContent=e.target.value+'%';
+  document.getElementById('m-opacity-slider').value=e.target.value;
+  document.getElementById('m-opacity-val').textContent=e.target.value+'%';
+});
+document.getElementById('color-input').addEventListener('input',e=>{
+  currentColor=e.target.value;
+  document.getElementById('color-btn').style.background=currentColor;
+  document.getElementById('m-color-input').value=currentColor;
+});
+
+// sliders (mobile)
+document.getElementById('m-size-slider').addEventListener('input',e=>{
+  currentSize=parseInt(e.target.value);
+  document.getElementById('size-val').textContent=currentSize+'px';
+  document.getElementById('size-display').innerHTML='px<br>'+currentSize;
+  document.getElementById('size-slider').value=currentSize;
+  document.getElementById('m-size-val').textContent=currentSize+'px';
+  updateCursorPreview();
+});
+document.getElementById('m-opacity-slider').addEventListener('input',e=>{
+  currentOpacity=parseInt(e.target.value)/100;
+  document.getElementById('opacity-val').textContent=e.target.value+'%';
+  document.getElementById('opacity-slider').value=e.target.value;
+  document.getElementById('m-opacity-val').textContent=e.target.value+'%';
+});
+
+// stabilizer
+const stabToggle=document.getElementById('stabilizer-toggle');
+const mStabToggle=document.getElementById('m-stab-toggle');
+function toggleStab(){stabilizerOn=!stabilizerOn;stabToggle.classList.toggle('on',stabilizerOn);mStabToggle.classList.toggle('on',stabilizerOn);}
+stabToggle.addEventListener('click',toggleStab);
+mStabToggle.addEventListener('click',toggleStab);
+document.getElementById('stab-slider').addEventListener('input',e=>{stabStrength=parseInt(e.target.value);document.getElementById('stab-val').textContent=stabStrength;});
+
+// ═══════════════════════════════════════════
+//  KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  const active=document.activeElement;
+  if(active.tagName==='INPUT'||active.getAttribute('contenteditable')) return;
+  if(document.getElementById('editor').classList.contains('hidden')) return;
+  if(document.getElementById('timelapse-modal').classList.contains('open')) return;
+  if(e.ctrlKey||e.metaKey){
+    if(e.key==='z'){e.preventDefault();undo();}
+    if(e.key==='y'){e.preventDefault();redo();}
+    if(e.key==='s'){e.preventDefault();saveCurrentArtwork();}
+    return;
+  }
+  const tm={p:'pen',e:'eraser',f:'fill'};
+  if(tm[e.key.toLowerCase()]) setTool(tm[e.key.toLowerCase()]);
+  if(e.key==='s') toggleStab();
+  if(e.key==='['){currentSize=Math.max(1,currentSize-2);document.getElementById('size-slider').value=currentSize;document.getElementById('size-val').textContent=currentSize+'px';document.getElementById('size-display').innerHTML='px<br>'+currentSize;updateCursorPreview();}
+  if(e.key===']'){currentSize=Math.min(80,currentSize+2);document.getElementById('size-slider').value=currentSize;document.getElementById('size-val').textContent=currentSize+'px';document.getElementById('size-display').innerHTML='px<br>'+currentSize;updateCursorPreview();}
+  if(e.key==='0'){viewScale=1;viewX=0;viewY=0;applyViewTransform();}
+});
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+showDashboard();
+</script>
+</body>
+</html>
